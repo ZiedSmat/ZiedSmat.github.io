@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="fr" data-lang="fr" data-title-fr="Prédiction du retrait en fonderie | Zied Smat" data-title-en="Predicting shrinkage in foundry processes | Zied Smat" data-desc-fr="Mémoire de master chez BMW Group : réseau de neurones PyTorch entraîné sur des mesures optiques 3D de 77 prototypes pour prédire le retrait du matériau en fonderie." data-desc-en="Master’s thesis at BMW Group: PyTorch neural network trained on 3D optical measurements of 77 prototypes to predict material shrinkage in foundry processes.">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prédiction du retrait en fonderie | Zied Smat</title>
+<meta name="description" content="Mémoire de master chez BMW Group : réseau de neurones PyTorch entraîné sur des mesures optiques 3D de 77 prototypes pour prédire le retrait du matériau en fonderie.">
+<link rel="canonical" href="https://ziedsmat.github.io/projects/foundry-shrinkage.html">
+<meta name="author" content="Zied Smat">
+<meta name="theme-color" content="#1f5f8b">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Zied Smat">
+<meta property="og:title" content="Prédiction du retrait en fonderie | Zied Smat">
+<meta property="og:description" content="Mémoire de master chez BMW Group : réseau de neurones PyTorch entraîné sur des mesures optiques 3D de 77 prototypes pour prédire le retrait du matériau en fonderie.">
+<meta property="og:url" content="https://ziedsmat.github.io/projects/foundry-shrinkage.html">
+<meta property="og:image" content="https://ziedsmat.github.io/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zied Smat, Data Scientist &amp; AI Engineer">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/fira-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>(function(){var d=document.documentElement,q=new URLSearchParams(location.search).get("lang"),l,t;try{l=localStorage.getItem("lang");t=localStorage.getItem("theme")}catch(e){}if(q==="fr"||q==="en")l=q;if(l!=="fr"&&l!=="en")l=(navigator.language||"").toLowerCase().indexOf("fr")===0?"fr":"en";d.dataset.lang=l;d.lang=l;if(t==="dark"||t==="light")d.dataset.theme=t})();</script>
+<style>
+@font-face { font-family: "Fira Sans"; font-weight: 400; font-style: normal; font-display: swap; src: url("/assets/fonts/fira-sans-400.woff2") format("woff2"); }
+@font-face { font-family: "Fira Sans"; font-weight: 500; font-style: normal; font-display: swap; src: url("/assets/fonts/fira-sans-500.woff2") format("woff2"); }
+@font-face { font-family: "Fira Sans"; font-weight: 600; font-style: normal; font-display: swap; src: url("/assets/fonts/fira-sans-600.woff2") format("woff2"); }
+
+:root {
+  --bg: #fbfbfa; --surface: #ffffff; --ink: #1d232b; --muted: #4f5a67; --accent: #1f5f8b; --accent-ink: #ffffff;
+  --rule: #dde2e8; --chip: #eef3f7; --focus: #b3541e;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #11161c; --surface: #171e26; --ink: #e6eaef; --muted: #a9b4c0; --accent: #86bde3; --accent-ink: #0d1318;
+  --rule: #2a343f; --chip: #1e2731; --focus: #f0a46e;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161c; --surface: #171e26; --ink: #e6eaef; --muted: #a9b4c0; --accent: #86bde3; --accent-ink: #0d1318;
+    --rule: #2a343f; --chip: #1e2731; --focus: #f0a46e;
+    color-scheme: dark;
+  }
+}
+
+/* Langue : on masque la version non affichée (dans le body seulement). */
+:root[data-lang="fr"] body [lang|="en"]:not(#lang-toggle), :root[data-lang="en"] body [lang|="fr"]:not(#lang-toggle) { display: none !important; }
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1.0625rem/1.6 "Fira Sans", system-ui, sans-serif; }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  body, .btn, .card { transition: background-color .2s, color .2s, border-color .2s; }
+}
+
+a { color: var(--accent); text-underline-offset: .15em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+
+.skip { position: absolute; left: -999px; top: .5rem; background: var(--surface); color: var(--ink); padding: .5rem .8rem; z-index: 10; }
+.skip:focus { left: .5rem; }
+
+.wrap { max-width: 48rem; margin: 0 auto; padding: 0 1.25rem; }
+
+.topbar { border-bottom: 1px solid var(--rule); }
+.topbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; }
+.brand { font-weight: 600; color: var(--ink); text-decoration: none; letter-spacing: .03em; }
+.controls { display: flex; gap: .5rem; }
+.toggle { font: 500 .875rem/1 "Fira Sans", system-ui, sans-serif; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: .55rem .75rem; min-height: 2.5rem; cursor: pointer; }
+.toggle:hover { border-color: var(--accent); }
+
+main.wrap { padding-top: 2.5rem; padding-bottom: 3rem; }
+h1 { font-size: clamp(2rem, 6vw, 2.75rem); line-height: 1.15; margin: 0 0 .5rem; font-weight: 600; }
+h2 { font-size: 1.35rem; margin: 3rem 0 1rem; font-weight: 600; padding-bottom: .4rem; border-bottom: 1px solid var(--rule); }
+h3 { font-size: 1.1rem; margin: 0 0 .25rem; font-weight: 600; }
+p { margin: 0 0 1rem; }
+
+.role { font-size: 1.2rem; color: var(--accent); font-weight: 500; margin: 0 0 1rem; }
+.lead { font-size: 1.125rem; max-width: 40rem; }
+
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.5rem 0 0; }
+.btn { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; padding: .6rem 1rem; border-radius: 6px; border: 1px solid var(--accent); font-weight: 500; text-decoration: none; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-secondary { color: var(--accent); background: transparent; }
+
+.figures { list-style: none; padding: 0; margin: 2.5rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; }
+.figures li { border-left: 3px solid var(--accent); padding: .1rem 0 .1rem .8rem; }
+.figures strong { display: block; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.figures span { color: var(--muted); font-size: .95rem; }
+
+.cards { display: grid; gap: 1rem; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 1.1rem 1.2rem; }
+.card:hover { border-color: var(--accent); }
+.card .meta { color: var(--muted); font-size: .9rem; margin-bottom: .5rem; }
+.card p { margin-bottom: .6rem; }
+.card h3 a { color: var(--ink); text-decoration: none; }
+.card h3 a::after { content: ""; position: absolute; inset: 0; }
+.card { position: relative; }
+.card .more { font-weight: 500; color: var(--accent); }
+
+.tags { list-style: none; padding: 0; margin: .5rem 0 0; display: flex; flex-wrap: wrap; gap: .35rem; }
+.tags li { background: var(--chip); border-radius: 4px; padding: .1rem .5rem; font-size: .85rem; }
+
+.timeline { list-style: none; padding: 0; margin: 0; }
+.timeline li { display: grid; grid-template-columns: 10.5rem 1fr; gap: .25rem 1rem; padding: .6rem 0; border-bottom: 1px solid var(--rule); }
+.timeline li:last-child { border-bottom: 0; }
+.timeline .when { color: var(--muted); font-size: .95rem; font-variant-numeric: tabular-nums; }
+.timeline .org { color: var(--muted); }
+@media (max-width: 34rem) { .timeline li { grid-template-columns: 1fr; } }
+
+.skills { margin: 0; }
+.skills dt { font-weight: 600; margin-top: .9rem; }
+.skills dd { margin: .15rem 0 0; }
+
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; }
+@media (max-width: 40rem) { .two { grid-template-columns: 1fr; } }
+.plain { list-style: none; padding: 0; margin: 0; }
+.plain li { padding: .3rem 0; }
+.plain .when { color: var(--muted); font-size: .95rem; }
+
+/* Étude de cas */
+.back { display: inline-block; margin-bottom: 1.5rem; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; margin: 1.25rem 0 0; padding: 1rem 1.2rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+article ul { padding-left: 1.2rem; }
+article li { margin-bottom: .4rem; }
+
+footer { border-top: 1px solid var(--rule); color: var(--muted); font-size: .9rem; }
+footer .wrap { padding-top: 1.25rem; padding-bottom: 2rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; }
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Person",
+   "@id": "https://ziedsmat.github.io/#person",
+   "name": "Zied Smat",
+   "url": "https://ziedsmat.github.io/",
+   "jobTitle": "Data Scientist & AI Engineer",
+   "alumniOf": {
+    "@type": "CollegeOrUniversity",
+    "name": "Universität Kassel"
+   },
+   "knowsLanguage": [
+    "fr",
+    "de",
+    "en"
+   ],
+   "knowsAbout": [
+    "Machine learning",
+    "Deep learning",
+    "Computer vision",
+    "Generative AI",
+    "Retrieval-augmented generation",
+    "MLOps",
+    "Data engineering"
+   ],
+   "sameAs": [
+    "https://www.linkedin.com/in/zied-smat/",
+    "https://github.com/ZiedSmat"
+   ]
+  },
+  {
+   "@type": "Article",
+   "headline": "Predicting shrinkage in foundry processes",
+   "inLanguage": [
+    "fr",
+    "en"
+   ],
+   "url": "https://ziedsmat.github.io/projects/foundry-shrinkage.html",
+   "author": {
+    "@id": "https://ziedsmat.github.io/#person"
+   },
+   "dateModified": "2026-11-28",
+   "description": "Master’s thesis at BMW Group: PyTorch neural network trained on 3D optical measurements of 77 prototypes to predict material shrinkage in foundry processes.",
+   "image": "https://ziedsmat.github.io/assets/og.png"
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main"><span lang="fr">Aller au contenu</span><span lang="en">Skip to content</span></a>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="/">Zied Smat</a>
+    <div class="controls">
+      <button type="button" class="toggle" id="theme-toggle" aria-pressed="false">Mode sombre</button>
+      <button type="button" class="toggle" id="lang-toggle" lang="en" aria-label="Switch to English">EN</button>
+    </div>
+  </div>
+</header>
+<main id="main" class="wrap">
+<article>
+  <a class="back" href="/"><span lang="fr">← Retour à l’accueil</span><span lang="en">← Back to home</span></a>
+  <h1><span lang="fr">Prédiction du retrait en fonderie</span><span lang="en">Predicting shrinkage in foundry processes</span></h1>
+  <dl class="facts">
+    <dt><span lang="fr">Contexte</span><span lang="en">Context</span></dt><dd><span lang="fr">Mémoire de master, BMW Group</span><span lang="en">Master’s thesis, BMW Group</span></dd>
+    <dt><span lang="fr">Période</span><span lang="en">Period</span></dt><dd><span lang="fr">févr. – juil. 2022</span><span lang="en">Feb – Jul 2022</span></dd>
+    <dt><span lang="fr">Technologies</span><span lang="en">Stack</span></dt><dd>PyTorch, Python, GOM Inspect, <span lang="fr">données CAO</span><span lang="en">CAD data</span>, Seaborn</dd>
+  </dl>
+
+  <h2><span lang="fr">Le besoin</span><span lang="en">The need</span></h2>
+  <p lang="fr">Prédire le retrait du matériau en fonderie pour remplacer une partie des boucles d’essais physiques par de la simulation.</p>
+  <p lang="en">Predict material shrinkage in foundry processes so that part of the physical trial loops can be replaced by simulation.</p>
+
+  <h2><span lang="fr">Ce que j’ai fait</span><span lang="en">What I did</span></h2>
+  <ul lang="fr">
+    <li>Chaîne de données reliant les scans optiques 3D (GOM Inspect) et les données CAO de 77 prototypes.</li>
+    <li>Analyse des corrélations entre volume et surface (Seaborn).</li>
+    <li>Réseau de neurones PyTorch avec des variables fondées sur la physique et un réglage des hyperparamètres.</li>
+    <li>Validation des prédictions par rapport aux standards de production.</li>
+  </ul>
+  <ul lang="en">
+    <li>Data pipeline linking 3D optical scans (GOM Inspect) and CAD data for 77 prototypes.</li>
+    <li>Analysis of volume-to-surface correlations (Seaborn).</li>
+    <li>PyTorch neural network with physics-informed features and hyperparameter tuning.</li>
+    <li>Validated predictions against production standards.</li>
+  </ul>
+
+  <h2><span lang="fr">Résultats</span><span lang="en">Results</span></h2>
+  <ul class="figures">
+    <li><strong>+25 %</strong><span lang="fr">de précision de prédiction par rapport à une régression linéaire</span><span lang="en">prediction accuracy over a linear regression baseline</span></li>
+    <li><strong>−15 %</strong><span lang="fr">de déchets matière</span><span lang="en">material waste</span></li>
+  </ul>
+</article>
+</main>
+<footer>
+  <div class="wrap">
+    <span>© 2026 Zied Smat</span>
+    <span lang="fr">Site statique, sans cookies ni traceurs.</span><span lang="en">Static site, no cookies, no trackers.</span>
+  </div>
+</footer>
+<script>
+(function () {
+  var root = document.documentElement;
+  var langBtn = document.getElementById("lang-toggle");
+  var themeBtn = document.getElementById("theme-toggle");
+  var dark = window.matchMedia("(prefers-color-scheme: dark)");
+
+  function save(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+
+  function applyLang(lang) {
+    root.dataset.lang = lang;
+    root.lang = lang;
+    document.title = root.dataset["title" + (lang === "fr" ? "Fr" : "En")];
+    var desc = document.querySelector('meta[name="description"]');
+    if (desc) desc.content = root.dataset["desc" + (lang === "fr" ? "Fr" : "En")];
+    langBtn.setAttribute("aria-label", lang === "fr" ? "Switch to English" : "Passer en français");
+    langBtn.setAttribute("lang", lang === "fr" ? "en" : "fr");
+    langBtn.textContent = lang === "fr" ? "EN" : "FR";
+    updateThemeLabel();
+  }
+
+  function isDark() {
+    return root.dataset.theme ? root.dataset.theme === "dark" : dark.matches;
+  }
+
+  function updateThemeLabel() {
+    var fr = root.dataset.lang === "fr";
+    var d = isDark();
+    themeBtn.textContent = d ? (fr ? "Mode clair" : "Light mode") : (fr ? "Mode sombre" : "Dark mode");
+    themeBtn.setAttribute("aria-pressed", d ? "true" : "false");
+  }
+
+  langBtn.addEventListener("click", function () {
+    var next = root.dataset.lang === "fr" ? "en" : "fr";
+    save("lang", next);
+    applyLang(next);
+    var url = new URL(window.location.href);
+    if (url.searchParams.has("lang")) { url.searchParams.set("lang", next); history.replaceState(null, "", url); }
+  });
+
+  themeBtn.addEventListener("click", function () {
+    var next = isDark() ? "light" : "dark";
+    root.dataset.theme = next;
+    save("theme", next);
+    updateThemeLabel();
+  });
+
+  dark.addEventListener("change", updateThemeLabel);
+  applyLang(root.dataset.lang);
+})();
+</script>
+</body>
+</html>
